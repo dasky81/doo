@@ -1,0 +1,9 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { isLocale, locales, ui, type Locale } from "@/lib/i18n";
+import { categoryKeys, categoryLabels, categorySlug, getCategoryBySlug, localizedTools } from "@/lib/tools";
+
+export function generateStaticParams(){return locales.flatMap(locale=>categoryKeys.map(c=>({locale,category:categorySlug(c,locale)})));}
+export async function generateMetadata({params}:{params:Promise<{locale:string;category:string}>}):Promise<Metadata>{const {locale,category}=await params;if(!isLocale(locale))return {};const loc=locale as Locale;const c=getCategoryBySlug(loc,category);if(!c)return {};const name=categoryLabels[c][loc];return {title:`${name} — doo.tools`,description:`${ui[loc].categoryIntro} ${name}`,alternates:{canonical:`/${loc}/category/${category}`,languages:Object.fromEntries(locales.map(l=>[l,`/${l}/category/${categorySlug(c,l)}`]))}};}
+export default async function CategoryPage({params}:{params:Promise<{locale:string;category:string}>}){const {locale,category}=await params;if(!isLocale(locale))notFound();const loc=locale as Locale;const c=getCategoryBySlug(loc,category);if(!c)notFound();const safeC=c!;const list=localizedTools(loc).filter(t=>t.category===safeC);return <main className="tool-page"><div className="shell"><div className="breadcrumbs"><Link href={`/${loc}`}>{ui[loc].home}</Link><span>›</span><strong>{categoryLabels[safeC][loc]}</strong></div><div className="tool-title"><div><span className="kicker">{ui[loc].categories}</span><h1>{categoryLabels[safeC][loc]}</h1><p>{ui[loc].categoryIntro}</p></div></div><div className="tool-grid">{list.map(t=><Link key={t.id} href={`/${loc}/tools/${t.slug}`} className="tool-card"><div className="tool-icon">{t.icon}</div><div><h3>{t.name}</h3><p>{t.short}</p></div><span className="arrow">→</span></Link>)}</div></div></main>}

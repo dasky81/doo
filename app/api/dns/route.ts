@@ -1,0 +1,4 @@
+import { NextRequest, NextResponse } from "next/server";
+export const runtime = "nodejs";
+const allowed=new Set(["A","AAAA","MX","TXT","NS","CNAME"]);
+export async function GET(req:NextRequest){const domain=(req.nextUrl.searchParams.get("domain")||"").trim().toLowerCase();const type=(req.nextUrl.searchParams.get("type")||"A").toUpperCase();if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)||!allowed.has(type))return NextResponse.json({error:"Parametri non validi"},{status:400});try{const r=await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${type}`,{headers:{accept:"application/dns-json"},next:{revalidate:60}});const d=await r.json();return NextResponse.json({domain,type,status:d.Status,answers:(d.Answer||[]).map((a:any)=>({name:a.name,type:a.type,ttl:a.TTL,data:a.data}))});}catch{return NextResponse.json({error:"Errore DNS"},{status:502})}}
